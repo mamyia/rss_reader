@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}RSS Reader{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cascadia-code/index.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script>(function(){var t=localStorage.getItem('theme')||'dark';document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body>
+  <div class="layout">
+
+    <header class="site-header">
+      <h1><a href="{{ url_for('index') }}">RSS_READER</a></h1>
+      <button class="theme-toggle" aria-label="Toggle theme"
+        onclick="var t=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',t);localStorage.setItem('theme',t);">
+      </button>
+    </header>
+
+    <nav class="sidebar">
+      <a href="{{ url_for('index') }}" class="nav-link">ALL</a>
+      {% for cat in (categories or []) %}
+        <a href="{{ url_for('category', name=cat.name) }}" class="nav-link">
+          {{ cat.name }}
+          {% if category_counts and category_counts.get(cat.name) %}
+            <span class="count">[{{ category_counts[cat.name] }}]</span>
+          {% endif %}
+        </a>
+        {% for sub in cat.subcategories or [] %}
+          <a href="{{ url_for('subcategory', cat_name=cat.name, subcat_name=sub.name) }}"
+             class="nav-link nav-sublink">
+            {{ sub.name }}
+            {% set sc = subcat_counts.get(cat.name, {}).get(sub.name) %}
+            {% if sc %}<span class="count">[{{ sc }}]</span>{% endif %}
+          </a>
+        {% endfor %}
+      {% endfor %}
+      <a href="{{ url_for('edit') }}" class="nav-link edit-link">EDIT_FEEDS</a>
+    </nav>
+
+    <main>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+          <div class="flash flash-{{ cat }}">{{ msg }}</div>
+        {% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+
+  </div>
+</body>
+</html>

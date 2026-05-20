@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% block title %}Edit feeds · RSS Reader{% endblock %}
+{% block content %}
+  <h2>Edit feeds.yaml</h2>
+
+  <form method="post" class="edit-form">
+    <textarea name="yaml" rows="30" spellcheck="false">{{ yaml_text }}</textarea>
+    <div class="actions">
+      <button type="submit">SAVE</button>
+    </div>
+  </form>
+
+  <details class="yaml-ref">
+    <summary>YAML REFERENCE — click to expand</summary>
+    <div class="yaml-ref-body">
+
+      <h3>Full structure</h3>
+      <pre>
+categories:
+  - name: Category Name
+    feeds:                          # optional — RSS/Atom feeds in this category
+      - name: Feed display name
+        url: https://example.com/rss.xml
+        quirks:                     # optional
+          - dedupe_by_link
+          - polish_dates
+    twitter_accounts:               # optional — Twitter handles in this category
+      - handle: nasa
+        nitter_instance: nitter.net # optional, defaults to nitter.net
+    subcategories:                  # optional — nested sub-sections
+      - name: Subcategory Name
+        feeds:
+          - name: Another feed
+            url: https://example.com/feed.xml
+        twitter_accounts:           # optional — Twitter handles in this subcategory
+          - handle: openai
+
+# Top-level twitter_accounts are NOT assigned to any category.
+# Use category-level twitter_accounts instead to mix tweets with news.
+twitter_accounts:                   # optional
+  - handle: unassigned_handle
+</pre>
+
+      <h3>categories[ ]</h3>
+      <p>Top-level list. Each entry appears in the sidebar. A category can have direct <code>feeds</code>, <code>twitter_accounts</code>, <code>subcategories</code>, or any combination.</p>
+      <table>
+        <tr><th>Key</th><th>Type</th><th>Notes</th></tr>
+        <tr><td>name</td><td>string</td><td>Displayed in the sidebar and as the page heading. Required.</td></tr>
+        <tr><td>feeds</td><td>list</td><td>RSS/Atom feeds directly in this category. Can be omitted or empty.</td></tr>
+        <tr><td>twitter_accounts</td><td>list</td><td>Twitter handles whose posts appear in this category alongside regular news.</td></tr>
+        <tr><td>subcategories</td><td>list</td><td>Nested sub-sections (see below). Can be omitted or empty.</td></tr>
+      </table>
+
+      <h3>subcategories[ ]</h3>
+      <p>Nested under a category. Each gets its own sidebar link and its own URL (<code>/category/&lt;cat&gt;/&lt;sub&gt;</code>). Visiting the parent category shows items from all its subcategories too.</p>
+      <table>
+        <tr><th>Key</th><th>Type</th><th>Notes</th></tr>
+        <tr><td>name</td><td>string</td><td>Sub-section label shown indented in the sidebar. Required.</td></tr>
+        <tr><td>feeds</td><td>list</td><td>RSS/Atom feeds in this subcategory.</td></tr>
+        <tr><td>twitter_accounts</td><td>list</td><td>Twitter handles whose posts appear in this subcategory.</td></tr>
+      </table>
+
+      <h3>feeds[ ]</h3>
+      <p>Works the same whether nested under a category or a subcategory.</p>
+      <table>
+        <tr><th>Key</th><th>Type</th><th>Notes</th></tr>
+        <tr><td>name</td><td>string</td><td>Label shown next to each article. Required.</td></tr>
+        <tr><td>url</td><td>string</td><td>RSS or Atom feed URL. Required.</td></tr>
+        <tr><td>quirks</td><td>list</td><td>Optional workaround flags (see below).</td></tr>
+      </table>
+
+      <h3>quirks[ ]</h3>
+      <p>Per-feed flags that enable workarounds for non-compliant feeds.</p>
+      <table>
+        <tr><th>Flag</th><th>What it fixes</th></tr>
+        <tr>
+          <td>dedupe_by_link</td>
+          <td>Feed emits identical or garbage <code>&lt;guid&gt;</code> — uses <code>&lt;link&gt;</code> as the dedup key instead.</td>
+        </tr>
+        <tr>
+          <td>polish_dates</td>
+          <td>Feed uses Polish day abbreviations in <code>&lt;pubDate&gt;</code> (e.g. <code>śr., 05/20/2026 - 13:16</code>). Converts to RFC 822 before parsing.</td>
+        </tr>
+      </table>
+
+      <h3>twitter_accounts[ ]</h3>
+      <p>Fetches Twitter/X timelines via a Nitter RSS endpoint. Can appear at three levels:</p>
+      <ul>
+        <li><strong>Inside a category</strong> — tweets appear alongside that category's news feeds.</li>
+        <li><strong>Inside a subcategory</strong> — tweets appear in that sub-section.</li>
+        <li><strong>Top-level</strong> — tweets land in a generic "Twitter" bucket (not tied to any category).</li>
+      </ul>
+      <p>Public Nitter instances are often blocked or rate-limited — self-hosting or RSSHub is more reliable.</p>
+      <table>
+        <tr><th>Key</th><th>Type</th><th>Notes</th></tr>
+        <tr><td>handle</td><td>string</td><td>Twitter username without <code>@</code>. Required.</td></tr>
+        <tr><td>nitter_instance</td><td>string</td><td>Nitter hostname. Defaults to <code>nitter.net</code>.</td></tr>
+        <tr><td>quirks</td><td>list</td><td>Same flags as regular feeds.</td></tr>
+      </table>
+
+      <h3>Example with subcategories and Twitter</h3>
+      <pre>
+categories:
+  - name: Tech
+    twitter_accounts:               # tweets mixed into Tech news
+      - handle: thepracticaldev
+    subcategories:
+      - name: General
+        feeds:
+          - name: Hacker News
+            url: https://news.ycombinator.com/rss
+          - name: Lobsters
+            url: https://lobste.rs/rss
+      - name: Security
+        feeds:
+          - name: Krebs on Security
+            url: https://krebsonsecurity.com/feed/
+        twitter_accounts:           # tweets mixed into Security sub-section
+          - handle: threatpost
+
+  - name: Polish News
+    feeds:
+      - name: PAP MediaRoom
+        url: https://pap-mediaroom.pl/rss.xml
+        quirks:
+          - dedupe_by_link
+          - polish_dates
+
+# Accounts here are NOT tied to a category — they appear only on the All page
+twitter_accounts:
+  - handle: nasa
+    nitter_instance: nitter.poast.org
+</pre>
+
+    </div>
+  </details>
+{% endblock %}

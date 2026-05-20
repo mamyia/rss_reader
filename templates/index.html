@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}{{ heading }} · RSS Reader{% endblock %}
+
+{% macro render_item(item) %}
+  {% if item.feed_name.startswith('@') %}
+    <li class="item item-tweet">
+      <div class="item-body">
+        <div class="tweet-header">
+          <span class="tweet-handle">{{ item.feed_name }}</span>
+          {% if item.published %}
+            <time class="tweet-time">{{ item.published.strftime('%H:%M') }}</time>
+          {% endif %}
+        </div>
+        <a class="tweet-text" href="{{ item.link }}" target="_blank" rel="noopener">
+          {{ item.title | striptags }}
+        </a>
+      </div>
+    </li>
+  {% else %}
+    <li class="item">
+      <div class="item-body">
+        <a class="title" href="{{ item.link }}" target="_blank" rel="noopener">{{ item.title }}</a>
+        <div class="meta">
+          <span class="feed">{{ item.feed_name }}</span>
+          {% if item.category %}
+            · <a href="{{ url_for('category', name=item.category) }}" class="cat">{{ item.category }}</a>
+            {% if item.subcategory %}
+              / <a href="{{ url_for('subcategory', cat_name=item.category, subcat_name=item.subcategory) }}" class="cat">{{ item.subcategory }}</a>
+            {% endif %}
+          {% endif %}
+          {% if item.published %} · <time>{{ item.published.strftime('%H:%M') }}</time>{% endif %}
+        </div>
+        {% if item.description %}
+          <p class="desc">{{ item.description | striptags | truncate(280) }}</p>
+        {% endif %}
+      </div>
+      {% if item.image %}
+        <img class="item-img" src="{{ item.image }}" alt="" loading="lazy" referrerpolicy="no-referrer">
+      {% endif %}
+    </li>
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+  <h2>{{ heading }}</h2>
+
+  {% if errors %}
+    <div class="errors">
+      <strong>Some feeds failed to load:</strong>
+      <ul>
+        {% for name, err in errors %}<li><code>{{ name }}</code>: {{ err }}</li>{% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  {% if day_groups is defined and day_groups %}
+    {# ── Grouped by day (All view) ── #}
+    {% if not day_groups %}
+      <p class="empty">No items.</p>
+    {% endif %}
+    {% for group in day_groups %}
+      <div class="day-section">
+        <div class="day-header">{{ group.label }}</div>
+        <ul class="items">
+          {% for item in group.entries %}{{ render_item(item) }}{% endfor %}
+        </ul>
+      </div>
+    {% endfor %}
+
+  {% else %}
+    {# ── Flat list (category / subcategory views) ── #}
+    {% if not items %}
+      <p class="empty">No items.</p>
+    {% endif %}
+    <ul class="items">
+      {% for item in items %}{{ render_item(item) }}{% endfor %}
+    </ul>
+  {% endif %}
+
+{% endblock %}

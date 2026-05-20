@@ -1,0 +1,16 @@
+services:
+  rss-reader:
+    build: .
+    image: rss-reader:latest
+    container_name: rss-reader
+    ports:
+      - "5001:5000"
+    volumes:
+      # Persist feeds.yaml on the host so edits survive container rebuilds.
+      # Create an empty file first if it doesn't exist:
+      #   touch feeds.yaml   (or copy the bundled default)
+      - ./feeds.yaml:/app/feeds.yaml
+    restart: unless-stopped
+    environment:
+      # Override in a .env file or here if you want a real secret.
+      - FLASK_SECRET_KEY=change-me-in-production
